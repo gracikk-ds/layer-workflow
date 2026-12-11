@@ -1,0 +1,6 @@
+- id: layer-docs-check
+  name: Check experiment cards, indexes and graphs
+  entry: layer-docs check
+  language: python
+  pass_filenames: false
+  always_run: true

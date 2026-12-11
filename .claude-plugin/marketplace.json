@@ -1,0 +1,7 @@
+{
+  "name": "layer-team",
+  "owner": {"name": "Layer Team"},
+  "plugins": [
+    {"name": "layer-docs", "source": "./", "description": "Документация исследований и карточки экспериментов."}
+  ]
+}

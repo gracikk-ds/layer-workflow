@@ -1,0 +1,12 @@
+{
+  "name": "layer-team",
+  "interface": {"displayName": "Layer Team"},
+  "plugins": [
+    {
+      "name": "layer-docs",
+      "source": {"source": "local", "path": "./"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "category": "Productivity"
+    }
+  ]
+}
