@@ -2,6 +2,6 @@
   "name": "layer-team",
   "owner": {"name": "Layer Team"},
   "plugins": [
-    {"name": "layer-docs", "source": "./", "description": "Документация исследований и карточки экспериментов."}
+    {"name": "layer-workflow", "source": "./", "description": "Командный процесс разработки и исследований Layer."}
   ]
 }

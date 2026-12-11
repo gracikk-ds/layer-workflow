@@ -1,39 +1,54 @@
-# layer-docs
+# layer-workflow
 
-Командный плагин для документации исследовательских проектов. Карточка хранит гипотезу, условия и результаты серии экспериментов. Из карточек CLI собирает Markdown-индекс и граф Obsidian Canvas. README, карточки, гайды и выбранные веса в `state.md` сопровождаются в репозитории проекта.
+Общий рабочий процесс команды Layer для разработки и исследований. В любом репозитории команды можно взять задачу из Linear, подготовить изменения, открыть PR и передать его на ревью. Для исследовательских задач плагин также помогает вести карточки экспериментов и фиксировать, какие результаты повлияли на решение.
 
-## Подключение CLI
+Каждый скилл можно вызвать отдельно.
 
-Для CLI нужен Python 3.11 или новее. Из локального клона установите инструмент в отдельное окружение, например через pipx. Команды установки выполняются один раз.
+| Скилл | Когда использовать |
+| --- | --- |
+| [layer-start-task](skills/layer-start-task/SKILL.md) | Взять задачу в работу и подготовить рабочую ветку. |
+| [experiment](skills/experiment/SKILL.md) | Записать гипотезу, сравнить запуски с бейзлайном и зафиксировать вывод. |
+| [docs](skills/docs/SKILL.md) | Обновить описание проекта, гайд или сведения о выбранных весах. |
+| [layer-lint](skills/layer-lint/SKILL.md) | Проверить и отформатировать изменённые Python-файлы. |
+| [layer-commit](skills/layer-commit/SKILL.md) | Собрать связанные изменения в коммит. |
+| [layer-create-pr](skills/layer-create-pr/SKILL.md) | Подготовить описание и открыть pull request. |
+| [layer-review-pr](skills/layer-review-pr/SKILL.md) | Проверить изменения в pull request. |
+| [layer-end-task](skills/layer-end-task/SKILL.md) | Зафиксировать итог в Linear, связать задачу с PR и перевести её в ревью. |
 
-```bash
-cd ~/projects/layer-docs
-pipx install .
-```
+Для работы с задачами подключите Linear, для работы с pull request нужен доступ к GitHub. Шаблоны и правила документации входят в плагин. Готовые тексты вычитывает независимый редактор. [Конвенции](docs/conventions.md) · [Стайлгайд](docs/styleguide.md) · [Шаблоны](docs/templates)
 
 ## Подключение плагина
 
-Выполните команды для выбранного клиента из локального клона `layer-docs`. Затем откройте новую сессию в репозитории исследовательского проекта.
+Выполните команды для выбранного клиента из локального клона `layer-workflow`. Затем откройте новую сессию в репозитории исследовательского проекта.
 
 **Claude Code**
 
 ```bash
 claude plugin marketplace add "$PWD"
-claude plugin install layer-docs@layer-team
+claude plugin install layer-workflow@layer-team
 ```
 
-Скиллы доступны как `/layer-docs:experiment` и `/layer-docs:docs`. Для разового запуска из рабочего проекта можно передать путь к клону: `claude --plugin-dir ~/projects/layer-docs`. [Плагины Claude Code](https://code.claude.com/docs/en/plugins/overview).
+Например, для подготовки коммита вызовите `/layer-workflow:layer-commit`. Для разового подключения запустите `claude --plugin-dir ~/projects/layer-workflow` из рабочего проекта. [Плагины Claude Code](https://code.claude.com/docs/en/plugins/overview).
 
 **Codex CLI**
 
 ```bash
 codex plugin marketplace add "$PWD"
-codex plugin add layer-docs@layer-team
+codex plugin add layer-workflow@layer-team
 mkdir -p ~/.codex/agents
 cp -i .codex/agents/scientific_editor.toml ~/.codex/agents/
 ```
 
-Плагин поставляет оба скилла. Последние две команды регистрируют независимого редактора `scientific_editor` для локальных сессий Codex. Для регистрации в одном проекте можно поместить тот же TOML в `.codex/agents/` этого проекта. При обновлении промпта обновите и копию TOML. [Плагины Codex](https://developers.openai.com/plugins/build/plugins) · [Пользовательские агенты Codex](https://developers.openai.com/codex/subagents).
+Последние две команды регистрируют независимого редактора `scientific_editor` для локальных сессий Codex. Для регистрации в одном проекте можно поместить тот же TOML в `.codex/agents/` этого проекта. При обновлении промпта обновите и копию TOML. [Плагины Codex](https://developers.openai.com/plugins/build/plugins) · [Пользовательские агенты Codex](https://developers.openai.com/codex/subagents).
+
+## Подключение CLI
+
+Команда `layer-docs` собирает и проверяет индекс и граф экспериментов. Для неё нужен Python 3.11 или новее. Из локального клона установите инструмент в отдельное окружение, например через pipx. Команды установки выполняются один раз.
+
+```bash
+cd ~/projects/layer-workflow
+pipx install .
+```
 
 ## Первая серия
 
@@ -50,15 +65,6 @@ layer-docs check
 ```
 
 Обе команды запускаются из корня исследовательского репозитория. Первая обновляет `index.md` и `graph.canvas` рядом с карточками, вторая завершится с ошибкой при некорректных метаданных, неразрешённых связях карточек или устаревших артефактах. Граф размещает родителей слева от потомков и учитывает даты создания. Научные выводы и материалы визуального сравнения проверяет автор.
-
-## Когда использовать скиллы
-
-| Скилл | Пример задачи |
-| --- | --- |
-| [experiment](skills/experiment/SKILL.md) | «Добавь в серию запуск из ClearML, сравни с бейзлайном и зафиксируй результат просмотра». |
-| [docs](skills/docs/SKILL.md) | «Мы выбрали новые веса. Обнови состояние модуля и ссылку на серию, по которой приняли решение». |
-
-Готовый текст вычитывает независимый `scientific_editor`. Процессы `layer-start-task` и `layer-end-task` ведут задачу и PR отдельно. [Конвенции](docs/conventions.md) · [Стайлгайд](docs/styleguide.md) · [Шаблоны](docs/templates)
 
 ## Проверка перед коммитом
 
