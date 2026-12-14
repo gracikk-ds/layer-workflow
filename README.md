@@ -8,7 +8,7 @@
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | [layer-start-task](skills/layer-start-task/SKILL.md)                         | Взять задачу из Linear в работу и подготовить рабочую ветку.                                         |
 | [layer-experiment-card](skills/layer-experiment-card/SKILL.md)               | Записать гипотезу, сравнить запуски с бейзлайном и зафиксировать вывод.                              |
-| [layer-update-experiment-docs](skills/layer-update-experiment-docs/SKILL.md) | Обновить индекс и граф экспериментов, а при изменении текущего состояния модели — `module-state.md`. |
+| [layer-update-experiment-docs](skills/layer-update-experiment-docs/SKILL.md) | Описать датасет или смесь, обновить индекс и граф экспериментов или состояние модели.                |
 | [layer-lint](skills/layer-lint/SKILL.md)                                     | Проверить и отформатировать изменённые Python-файлы.                                                 |
 | [layer-commit](skills/layer-commit/SKILL.md)                                 | Собрать связанные изменения в коммит.                                                                |
 | [layer-create-pr](skills/layer-create-pr/SKILL.md)                           | Подготовить описание и открыть pull request.                                                         |
@@ -16,6 +16,8 @@
 | [layer-end-task](skills/layer-end-task/SKILL.md)                             | Зафиксировать итог в задаче Linear, связать задачу с PR и перевести её статус в `In Review`.         |
 
 Для работы с задачами подключите Linear через MCP. Для работы с pull request нужен доступ к GitHub через `gh`. Шаблоны и правила документации входят в плагин.
+
+Версии датасета храним в одной [карточке датасета](docs/templates/dataset.md). В эксперименте и состоянии модели ссылаемся на [карточку смеси](docs/templates/data_mixture.md) с версиями и весами датасетов.
 
 [Конвенции](docs/conventions.md) · [Стайлгайд](docs/styleguide.md) · [Шаблоны](docs/templates)
 
