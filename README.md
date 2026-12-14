@@ -30,10 +30,6 @@ claude plugin marketplace add https://github.com/gracikk-ds/layer-workflow.git
 claude plugin install layer-workflow@layer-team
 ```
 
-Откройте новую сессию в рабочем проекте. Claude Code автоматически загрузит [редактора](agents/scientific-editor.md) из каталога `agents/` плагина. Скиллы вызывают его для вычитки текстов по имени `layer-workflow:scientific-editor`.
-
-Для подготовки коммита вызовите `/layer-workflow:layer-commit` в Claude Code. Если у вас есть локальный клон плагина, для разового подключения запустите `claude --plugin-dir ~/projects/layer-workflow` из рабочего проекта.
-
 [Плагины Claude Code](https://code.claude.com/docs/en/plugins/overview)
 
 ### Codex CLI
@@ -43,9 +39,7 @@ codex plugin marketplace add https://github.com/gracikk-ds/layer-workflow.git
 codex plugin add layer-workflow@layer-team
 ```
 
-Эти команды устанавливают скиллы. Для вычитки текстов отдельно подключите редактора `scientific_editor`. Codex читает конфигурации агентов из каталога пользователя или рабочего проекта. Файл внутри установленного плагина автоматически в эти каталоги не попадает.
-
-Чтобы подключить редактора **во всех проектах**, скачайте его конфигурацию через GitHub CLI.
+Для вычитки текстов подключите редактора `scientific_editor`. Чтобы он был доступен **во всех проектах**, скачайте его конфигурацию через GitHub CLI.
 
 ```bash
 mkdir -p ~/.codex/agents
