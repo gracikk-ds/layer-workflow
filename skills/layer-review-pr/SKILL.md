@@ -1,19 +1,61 @@
 ---
 name: layer-review-pr
-description: Review a GitHub pull request for concrete production bugs. Return findings locally or publish a single GitHub review with verified inline comments when requested.
+description: >-
+  Используй, когда пользователь просит провести ревью PR на GitHub, в том числе
+  повторно после исправлений. Например, «проведи ревью PR #42»,
+  «оставь замечания в PR» или «перепроверь PR после правок автора».
 ---
 
-# Review a pull request
+# Провести ревью PR и опубликовать его на GitHub
 
-Resolve the PR number or URL to its target repository, title, URL, and head SHA. Use that repository explicitly for subsequent requests, including when reviewing a fork. For a published review, check all pages of existing reviews for headings beginning with `Layer Code Review`, `Claude Code Review`, or `Codex Code Review`. If one already exists, report the count. Ask whether to publish a new review unless the user already requested a repeat.
+## Изучи задачу
 
-Read the complete diff at the recorded head and the surrounding code. Follow the repository's review instructions. Keep findings that identify a defect introduced by the change and a concrete input, state, or execution path that triggers an incorrect result, failure, race, data loss, or security issue. Check the relevant callers and assumptions before reporting it. Omit cosmetic changes, linter feedback, and speculative concerns.
+Открой PR по ссылке или номеру. Изучи описание PR и обсуждение. Если есть связанный тикет в Linear, прочитай его и проверь критерии готовности (DOD). Выясни, какую проблему решает автор и какого результата ожидает команда.
 
-Return the findings locally for a review-only request. When the user asks to post the review on GitHub:
+При повторном ревью проверь по коду, какие проблемы автор устранил, какие остались и не появились ли новые.
 
-1. Check that the head SHA still matches. If it moved, inspect the new changes and revalidate the findings and line numbers.
-2. For each finding, explain the trigger, observed or expected failure, and its consequence. Anchor it to a new-side line inside a diff hunk using the current path, line number, and `side: RIGHT`. Prefix inline comments with `🔴 **Bug**:`. Use a suggestion block only for an exact replacement. Put findings without a valid anchor in the review body.
-3. Create one review with event `COMMENT`, the reviewed SHA as `commit_id`, and heading `## Layer Code Review: <PR title>`. Summarize the findings in the body. If none qualify, retain the heading and state that no critical issues were found.
-4. Serialize the review payload to a unique temporary JSON file and submit it with `gh api repos/<owner>/<repo>/pulls/<number>/reviews --method POST --input <file>`. If the result is uncertain, check existing reviews before retrying.
+## Проверь изменения
 
-Report the review URL or PR URL and the number of inline and general findings. Approval and change-request decisions belong to the reviewers.
+Изучи весь diff, окружающий код и места вызова изменённых функций. Учитывай правила проекта. Выбери проверки, которые относятся к этому PR.
+
+- **Соответствие задаче.** Сопоставь реализацию с заявленным поведением и каждым пунктом DOD.
+- **Корректность и регрессии.** Проверь граничные случаи, обработку ошибок и совместимость с существующими сценариями. Обрати внимание на риски потери данных и нарушения прав доступа.
+- **Архитектура и качество кода.** Проверь, как распределена ответственность между компонентами. Ищи дублирование логики, лишние зависимости и сложность, которая мешает понимать или менять код.
+- **Производительность.** Проверь, не появились ли лишние вычисления, повторные обращения к данным или неоправданный рост потребления памяти.
+- **Обучение и оценка моделей.** Проверь разбиение данных на выборки, формы тензоров, расчёт метрик, распределённое обучение и восстановление из checkpoint. Оцени, достаточно ли данных для воспроизведения эксперимента.
+- **Тесты.** Проверь, покрывают ли тесты новое поведение и сценарии возможных регрессий. Сверь результаты CI с тем, что заявлено в PR.
+
+## Сформулируй замечания
+
+Включай только замечания, связанные с изменениями в PR или невыполненными требованиями задачи. Для каждой проблемы укажи условия, при которых она проявляется, и последствия. Предложи способ исправления, если он известен. Для улучшений объясни, что конкретно станет проще или надёжнее.
+
+Опускай неподтверждённые догадки, замечания линтера и личные предпочтения по оформлению.
+
+Начинай каждое замечание с одного из трёх маркеров.
+
+- 🔴 **Critical** — ошибка приводит к неверным результатам, потере данных, серьёзному сбою или нарушению безопасности.
+- 🟠 **Major** — существенный недостаток, который стоит устранить до слияния PR. Например, пропущен обязательный сценарий из DOD.
+- 🟡 **Suggestion** — необязательное улучшение с конкретной пользой для проекта.
+
+## Опубликуй ревью
+
+Перед публикацией сверь SHA последнего коммита PR с проверенной версией. Если автор добавил изменения, изучи их и заново проверь актуальность замечаний и номера строк.
+
+Опубликуй одно ревью на GitHub с типом `COMMENT` для проверенного коммита. Привяжи замечания к соответствующим строкам diff. Общие замечания добавь в основной текст ревью. Решение об одобрении PR или запросе изменений оставь ревьюерам.
+
+В основном тексте укажи число актуальных замечаний каждого уровня, включая комментарии к строкам кода. При повторном ревью кратко подведи итог по прежним замечаниям и дай ссылки на открытые обсуждения, не дублируя комментарии.
+
+```markdown
+## 🔍 Layer Code Review
+
+<Кратко оцени, решает ли PR поставленную задачу. Укажи основные риски и что не удалось проверить.>
+
+🔴 Critical — <N> · 🟠 Major — <N> · 🟡 Suggestion — <N>
+
+### Общие замечания
+<Замечания, которые нельзя привязать к отдельным строкам diff.>
+```
+
+Если общих замечаний нет, опусти этот раздел. Если замечаний нет вовсе, всё равно опубликуй ревью и укажи, что проверил.
+
+В ответе пользователю дай ссылку на опубликованное ревью и кратко изложи вывод.
