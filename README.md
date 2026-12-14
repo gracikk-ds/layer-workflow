@@ -21,37 +21,44 @@
 
 ## Подключение плагина
 
-Выполните команды для выбранного клиента из локального клона `layer-workflow`. Затем откройте новую сессию в репозитории исследовательского проекта.
+Для установки нужен доступ к приватному репозиторию [gracikk-ds/layer-workflow](https://github.com/gracikk-ds/layer-workflow) по HTTPS. Если вы используете GitHub CLI, войдите через `gh auth login` и выполните `gh auth setup-git`. Затем выполните команды для своего клиента в терминале и откройте новую сессию в рабочем проекте.
 
 **Claude Code**
 
 ```bash
-claude plugin marketplace add "$PWD"
+claude plugin marketplace add https://github.com/gracikk-ds/layer-workflow.git
 claude plugin install layer-workflow@layer-team
 ```
 
-Например, для подготовки коммита вызовите `/layer-workflow:layer-commit`. Для разового подключения запустите `claude --plugin-dir ~/projects/layer-workflow` из рабочего проекта.
+Для подготовки коммита вызовите `/layer-workflow:layer-commit` в Claude Code. Если у вас есть локальный клон плагина, для разового подключения запустите `claude --plugin-dir ~/projects/layer-workflow` из рабочего проекта.
 
- [Плагины Claude Code](https://code.claude.com/docs/en/plugins/overview).
+[Плагины Claude Code](https://code.claude.com/docs/en/plugins/overview)
 
 **Codex CLI**
 
 ```bash
-codex plugin marketplace add "$PWD"
+codex plugin marketplace add https://github.com/gracikk-ds/layer-workflow.git
 codex plugin add layer-workflow@layer-team
-mkdir -p ~/.codex/agents
-cp -i .codex/agents/scientific_editor.toml ~/.codex/agents/
 ```
 
-Последние две команды регистрируют независимого редактора `scientific_editor` для локальных сессий Codex. Для регистрации в одном проекте можно поместить тот же TOML в `.codex/agents/` этого проекта. При обновлении промпта обновите и копию TOML.
+Для регистрации редактора `scientific_editor` во всех локальных сессиях Codex скачайте его конфигурацию через GitHub CLI.
 
- [Плагины Codex](https://developers.openai.com/plugins/build/plugins) · [Пользовательские агенты Codex](https://developers.openai.com/codex/subagents).
+```bash
+mkdir -p ~/.codex/agents
+editor_file=$(mktemp) &&
+  gh api -H 'Accept: application/vnd.github.raw+json' \
+    repos/gracikk-ds/layer-workflow/contents/.codex/agents/scientific_editor.toml > "$editor_file" &&
+  mv -i "$editor_file" ~/.codex/agents/scientific_editor.toml
+```
+
+Для регистрации только в одном проекте сохраните [конфигурацию редактора](.codex/agents/scientific_editor.toml) в `.codex/agents/` этого проекта. При изменении инструкций редактора обновите локальную копию.
+
+[Плагины Codex](https://developers.openai.com/plugins/build/plugins) · [Пользовательские агенты Codex](https://developers.openai.com/codex/subagents)
 
 ## Подключение CLI
 
-Команда `layer-docs` собирает и проверяет индекс и граф экспериментов. Для неё нужен Python 3.11 или новее. Из локального клона установите инструмент в отдельное окружение, например через pipx. Команды установки выполняются один раз.
+Команда `layer-docs` собирает и проверяет индекс и граф экспериментов. Для неё нужен Python 3.11 или новее. Установите инструмент через pipx.
 
 ```bash
-cd ~/projects/layer-workflow
-pipx install .
+pipx install git+https://github.com/gracikk-ds/layer-workflow.git
 ```

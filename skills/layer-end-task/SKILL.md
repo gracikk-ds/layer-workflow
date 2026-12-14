@@ -1,45 +1,60 @@
 ---
 name: layer-end-task
-description: Finish a Layer task with an existing pull request. Summarize the work on its Linear ticket, attach the PR, and move the ticket to In Review.
+description: >-
+  Используй, когда пользователь завершает работу над задачей с уже созданным PR, просит подвести итоги в Linear
+  или передать задачу на ревью. Скилл добавляет в тикет краткий отчёт и ссылку на PR, затем переводит
+  тикет в In Review. Для задачи с экспериментами берёт выводы из карточек и ссылается на них в отчёте.
 ---
 
-# Finish a Layer task
+# Передать задачу на ревью
 
-Use the supplied PR URL or number, or resolve the PR for the current branch. Read the PR title, URL, author, base and head branches, commits, files, and diff from GitHub. Use the selected PR as the source even when the checkout points to another branch.
+## Найди PR и тикет
 
-## Identify the ticket
+Открой PR по ссылке или номеру из запроса. Если пользователь их не указал, найди PR для текущей ветки. Прочитай на GitHub заголовок PR, ссылку, имя автора, базовую ветку и ветку с изменениями. Просмотри коммиты, список файлов и diff. Ориентируйся на выбранный PR, даже если локально открыта другая ветка.
 
-Use the supplied ticket ID or extract it from the second segment of `<user>/<TICKET-ID>/<slug>` in the PR head branch. Match the ID case-insensitively. If the association is ambiguous, ask which ticket to update. Read the ticket, existing comments, attached links, and available states for its team before writing. Resolve `In Review` by name.
+Возьми ID тикета из запроса или из второго сегмента имени ветки с изменениями (`<user>/<TICKET-ID>/<slug>`). Сопоставляй ID без учёта регистра. Если связь неоднозначна, уточни у пользователя, какой тикет обновить. Прежде чем писать в Linear, прочитай тикет, комментарии и прикреплённые ссылки. Найди статус `In Review` по имени среди статусов команды.
 
-## Write the report
+## Подведи итоги экспериментов
 
-Summarize the contributor's work using the PR, ticket, and conversation. Include the motivation, measurements, and trade-offs that a later reader could not easily recover from the diff. Attribute shared work accurately. Choose the dominant category from Infrastructure, Model Architecture, Data Pipeline, Training, Metrics/Validation, DevEx/Tooling, Ops/CI, Bug Fix, or Docs. For a bug fix, include its area if known.
+Если задача связана с экспериментами, найди соответствующие карточки по полю `linear`, ссылкам в тикете или изменениям в PR. Проверь также карточки, которые не менялись в PR. Читай их в той версии кода, которую отправили на ревью. Для задач без экспериментов переходи сразу к отчёту.
+
+Если в карточке уже отражены результаты задачи, используй её как источник для отчёта. Если карточки ещё нет или в ней пропущены известные результаты, вызови [layer-experiment-card](../layer-experiment-card/SKILL.md) для её создания или дополнения в ветке задачи. После правки этот скилл сам вызывает [layer-update-experiment-docs](../layer-update-experiment-docs/SKILL.md) для обновления индекса и графа. Если карточка уже актуальна, а в `module-state.md` ещё не отражён выбор модели или новые сведения о ней, вызови `layer-update-experiment-docs` напрямую.
+
+Для каждой серии дай ссылку на карточку в GitHub по SHA коммита с нужной версией файла. Проверь, что ссылка открывает карточку. Если версия с итогами есть только локально, сообщи об этом пользователю.
+
+- Для завершённой серии возьми вывод из `takeaway`. Если решение опирается на конкретный замер или визуальное сравнение, приведи ключевой результат относительно baseline. Если команда выбрала модель, укажи выбранный запуск и checkpoint.
+- Если серия продолжается, укажи, что успели проверить в рамках задачи и какая оценка ещё предстоит. Передача тикета на ревью сама по себе не меняет статус серии.
+- Если гипотезу сняли, укажи причину из карточки.
+
+## Составь отчёт
+
+По PR, тикету, карточкам и разговору кратко опиши вклад автора. Если работу выполняли несколько человек, укажи, кто за что отвечал. Включи мотивацию, замеры и существенные компромиссы, которые трудно восстановить по diff. Выбери одну основную категорию из следующих вариантов — `Infrastructure`, `Model Architecture`, `Data Pipeline`, `Training`, `Metrics/Validation`, `DevEx/Tooling`, `Ops/CI`, `Bug Fix`, `Docs`. Для `Bug Fix` укажи область исправления, если она известна.
 
 ```markdown
-## <PR title>
+## <Заголовок PR>
 
-**PR:** <URL> | **Date:** <today, YYYY-MM-DD>
-**Category:** <category>
+**PR:** <URL> | **Дата:** <сегодняшняя дата в формате YYYY-MM-DD>
+**Категория:** <категория>
 
-### What
-<what changed, in one or two sentences>
+### Что сделано
+<Одно-два предложения об изменениях.>
 
-### Impact
-<measured outcome or concrete qualitative effect>
+### Результат
+<Измеримый результат или конкретный качественный эффект. Для эксперимента добавь ссылку на карточку рядом с выводом.>
 
-### Technical Decisions
-<reason for a consequential choice, when documented>
+### Технические решения
+<Чем обоснован существенный выбор, если причина известна.>
 
-### Scope
-<effect across components or teams, when applicable>
+### Кого затрагивают изменения
+<Последствия для других компонентов или команд, если они есть.>
 ```
 
-Omit optional sections when they add no information. Leave file lists and commit-by-commit history in the PR.
+Опускай необязательные разделы, если добавить нечего. Перечень файлов и историю коммитов оставь в PR, подробные таблицы запусков — в карточках.
 
-## Update Linear
+## Обнови тикет в Linear
 
-1. Post the report as a ticket comment. If a structured report with What and Impact already exists for the same PR URL, reuse it. Post a supplementary comment only if the user requests one and there is new information.
-2. Attach the PR URL with its title if it is missing. Preserve existing links.
-3. Move the ticket to `In Review` if that state exists and the ticket still awaits review. Preserve completed or canceled states. If the team has no `In Review` state, report that the transition was skipped.
+1. Опубликуй отчёт как комментарий к тикету. Если для того же URL PR уже есть отчёт с разделами «Что сделано» и «Результат» (в прежнем формате — `What` и `Impact`), используй существующий комментарий. Добавляй отдельное дополнение только по просьбе пользователя и при наличии новых сведений.
+2. Если ссылка на PR ещё не прикреплена, добавь её с заголовком PR. Сохрани существующие ссылки.
+3. Если задача ожидает ревью и в команде есть статус `In Review`, переведи тикет в него. Сохрани статус завершённой или отменённой задачи. Если у команды нет статуса `In Review`, сообщи, что переход пропущен.
 
-Verify the comment, link, and state. After a partial failure, re-read the ticket and complete only the missing updates. Report the ticket ID, PR URL, and updates that succeeded.
+Проверь комментарий, ссылку на PR и статус тикета. Если удалось выполнить только часть действий, перечитай тикет и выполни оставшиеся. В ответе укажи ID тикета и ссылку на PR. Перечисли выполненные обновления.
