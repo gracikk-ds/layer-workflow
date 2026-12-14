@@ -7,8 +7,9 @@
 | Скилл                                                                        | Когда использовать                                                                                   |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | [layer-start-task](skills/layer-start-task/SKILL.md)                         | Взять задачу из Linear в работу и подготовить рабочую ветку.                                         |
-| [layer-experiment-card](skills/layer-experiment-card/SKILL.md)               | Записать гипотезу, сравнить запуски с бейзлайном и зафиксировать вывод.                              |
-| [layer-update-experiment-docs](skills/layer-update-experiment-docs/SKILL.md) | Описать датасет или смесь, обновить индекс и граф экспериментов или состояние модели.                |
+| [layer-experiment-card](skills/layer-experiment-card/SKILL.md)               | Вести карточку серии экспериментов, обновлять индекс и граф.                                         |
+| [layer-data-card](skills/layer-data-card/SKILL.md)                           | Описать датасет, добавить версию данных или зафиксировать состав и веса смеси.                       |
+| [layer-module-state](skills/layer-module-state/SKILL.md)                     | Зафиксировать выбор модели, обновить её метрики или описать известные проблемы.                      |
 | [layer-lint](skills/layer-lint/SKILL.md)                                     | Проверить и отформатировать изменённые Python-файлы.                                                 |
 | [layer-commit](skills/layer-commit/SKILL.md)                                 | Собрать связанные изменения в коммит.                                                                |
 | [layer-create-pr](skills/layer-create-pr/SKILL.md)                           | Подготовить описание и открыть pull request.                                                         |
