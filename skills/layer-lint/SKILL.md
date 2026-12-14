@@ -1,27 +1,31 @@
 ---
 name: layer-lint
-description: Format and lint selected Python files with Ruff. Use after editing Python or when the user asks to check changed Python files.
+description: >-
+  Используй после правок в Python-коде или по просьбе пользователя отформатировать код.
+  Например, «отформатируй train.py», «прогони Ruff по изменённым файлам»
+  или «исправь замечания линтера перед коммитом».
 ---
 
-# Lint Python changes
+# Исправить замечания Ruff и отформатировать Python-код
 
-Use the explicit file list when supplied. Keep existing `.py` files and report any requested paths you skipped. When no paths are supplied, combine staged, unstaged and untracked paths from the repository root:
+## Выбери файлы
 
-```bash
-git diff --name-only --diff-filter=ACMRT -z
-git diff --cached --name-only --diff-filter=ACMRT -z
-git ls-files --others --exclude-standard -z
-```
+Если при вызове указан список путей, работай только с существующими файлами `.py` из этого списка. Сообщи, какие пути пришлось пропустить и почему. Если списка нет, выбери все изменённые Python-файлы, включая новые файлы и те, чьи изменения уже добавлены в индекс.
 
-Read each stream as NUL-delimited paths, keep existing Python files and deduplicate. If none remain, report that and stop.
+Используй установленный Ruff с конфигурацией проекта. Если подходящих файлов нет или Ruff недоступен, сообщи об этом и заверши работу.
 
-Invoke the installed `ruff` executable directly. Use the repository's Ruff configuration. If Ruff is unavailable, report the missing executable. Pass each selected path as a separate argument after `--` in the following commands:
+## Исправь замечания и отформатируй код
 
-```bash
-ruff format -- <files>
-ruff check --fix -- <files>
-```
+Исправь все замечания Ruff в каждом выбранном файле, даже если они возникли до начала работы и находятся за пределами изменённых строк.
 
-Read remaining diagnostics in context and fix them within the selected files, preserving behavior. Follow the repository's rules on narrow suppressions when a framework requires a specific signature. Report a diagnostic if it cannot be resolved within scope.
+1. Примени только безопасные автоматические исправления (`ruff check --fix --no-unsafe-fixes`). Проверь, что изменил Ruff.
+2. Исправь оставшиеся замечания вручную. Если для этого нужно существенно переработать код, изменить поведение программы или публичный API, оставь такое замечание для обсуждения и продолжи с остальными.
+3. После всех исправлений отформатируй выбранные файлы с помощью `ruff format`.
 
-After manual edits, run `ruff format` again on the same files. Verify the final state with `ruff check` and `ruff format --check` on those paths. Report the files checked, fixes made and any unresolved diagnostics.
+Ограничь правки форматированием и устранением замечаний Ruff. Не меняй конфигурацию проекта и не добавляй `# noqa` или `# type: ignore`, чтобы скрыть ошибки. Точечное подавление конкретного правила допустимо, только если его явно разрешают правила проекта.
+
+## Проверь результат
+
+После исправлений проверь те же файлы командами `ruff check --no-fix` и `ruff format --check`. Если появились новые замечания, устрани их по тем же правилам и повтори обе проверки.
+
+Кратко сообщи, какие файлы проверил, что исправил и прошли ли обе проверки. Для каждого оставшегося замечания укажи файл, строку и код правила. Объясни, что помешало его устранить.
