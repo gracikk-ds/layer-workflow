@@ -15,33 +15,37 @@
 | [layer-review-pr](skills/layer-review-pr/SKILL.md)                           | Провести ревью pull request.                                                                         |
 | [layer-end-task](skills/layer-end-task/SKILL.md)                             | Зафиксировать итог в задаче Linear, связать задачу с PR и перевести её статус в `In Review`.         |
 
-Для работы с задачами подключите mcp Linear, для работы с pull request нужен доступ к GitHub через `gh`. Шаблоны и правила документации входят в плагин. Готовые тексты вычитывает независимый редактор.
+Для работы с задачами подключите Linear через MCP. Для работы с pull request нужен доступ к GitHub через `gh`. Шаблоны и правила документации входят в плагин.
 
 [Конвенции](docs/conventions.md) · [Стайлгайд](docs/styleguide.md) · [Шаблоны](docs/templates)
 
 ## Подключение плагина
 
-Для установки нужен доступ к приватному репозиторию [gracikk-ds/layer-workflow](https://github.com/gracikk-ds/layer-workflow) по HTTPS. Если вы используете GitHub CLI, войдите через `gh auth login` и выполните `gh auth setup-git`. Затем выполните команды для своего клиента в терминале и откройте новую сессию в рабочем проекте.
+Для установки нужен доступ к приватному репозиторию [gracikk-ds/layer-workflow](https://github.com/gracikk-ds/layer-workflow) по HTTPS. Если вы используете GitHub CLI, войдите через `gh auth login` и выполните `gh auth setup-git`. Затем выполните команды для своего клиента в терминале.
 
-**Claude Code**
+### Claude Code
 
 ```bash
 claude plugin marketplace add https://github.com/gracikk-ds/layer-workflow.git
 claude plugin install layer-workflow@layer-team
 ```
 
+Откройте новую сессию в рабочем проекте. Claude Code автоматически загрузит [редактора](agents/scientific-editor.md) из каталога `agents/` плагина. Скиллы вызывают его для вычитки текстов по имени `layer-workflow:scientific-editor`.
+
 Для подготовки коммита вызовите `/layer-workflow:layer-commit` в Claude Code. Если у вас есть локальный клон плагина, для разового подключения запустите `claude --plugin-dir ~/projects/layer-workflow` из рабочего проекта.
 
 [Плагины Claude Code](https://code.claude.com/docs/en/plugins/overview)
 
-**Codex CLI**
+### Codex CLI
 
 ```bash
 codex plugin marketplace add https://github.com/gracikk-ds/layer-workflow.git
 codex plugin add layer-workflow@layer-team
 ```
 
-Для регистрации редактора `scientific_editor` во всех локальных сессиях Codex скачайте его конфигурацию через GitHub CLI.
+Эти команды устанавливают скиллы. Для вычитки текстов отдельно подключите редактора `scientific_editor`. Codex читает конфигурации агентов из каталога пользователя или рабочего проекта. Файл внутри установленного плагина автоматически в эти каталоги не попадает.
+
+Чтобы подключить редактора **во всех проектах**, скачайте его конфигурацию через GitHub CLI.
 
 ```bash
 mkdir -p ~/.codex/agents
@@ -51,7 +55,9 @@ editor_file=$(mktemp) &&
   mv -i "$editor_file" ~/.codex/agents/scientific_editor.toml
 ```
 
-Для регистрации только в одном проекте сохраните [конфигурацию редактора](.codex/agents/scientific_editor.toml) в `.codex/agents/` этого проекта. При изменении инструкций редактора обновите локальную копию.
+Чтобы подключить редактора **только в одном проекте**, сохраните [scientific_editor.toml](.codex/agents/scientific_editor.toml) в каталоге `.codex/agents/` в корне этого проекта.
+
+После установки откройте новую сессию Codex. Если инструкции редактора изменятся, обновите локальную копию TOML отдельно от плагина.
 
 [Плагины Codex](https://developers.openai.com/plugins/build/plugins) · [Пользовательские агенты Codex](https://developers.openai.com/codex/subagents)
 
