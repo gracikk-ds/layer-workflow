@@ -1,4 +1,4 @@
-"""Lay out experiment cards and their parent links and serialize them as Obsidian Canvas."""
+"""Lay out experiment cards and their parent links and serialize them as JSON Canvas."""
 
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def _kind(card: Card) -> str:
 
 
 def _preview_node(card: Card, position: tuple[int, int], directory: Path) -> CanvasNode:
-    # Both paths are vault-relative. Cards outside this module are reached via the vault root.
+    # Both paths are repository-relative. Cards outside this module are reached via the repository root.
     if card.path.is_relative_to(directory):
         target = card.path.relative_to(directory)
     else:
@@ -176,7 +176,7 @@ def build_canvas(cards: list[Card], directory: Path = Path()) -> dict[str, list[
 
 
 def format_canvas(graph: dict[str, list[CanvasNode]]) -> str:
-    """Serialize a canvas with Obsidian's compact object lines and tab indentation."""
+    """Serialize a canvas with one compact object per line and tab indentation."""
     sections = []
     for name, records in graph.items():
         lines = [json.dumps(record, ensure_ascii=False, separators=(",", ":")) for record in records]
@@ -186,7 +186,7 @@ def format_canvas(graph: dict[str, list[CanvasNode]]) -> str:
 
 
 def render_canvas(cards: list[Card], directory: Path = Path()) -> str:
-    """Render validated cards as an Obsidian Canvas document."""
+    """Render validated cards as a JSON Canvas document."""
     return format_canvas(build_canvas(cards, directory))
 
 

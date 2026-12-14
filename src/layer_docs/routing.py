@@ -21,7 +21,7 @@ SIDE_PAIRS = (
     ("top", "left"),
 )
 
-# These model Obsidian's rendered Bezier curve. JSON Canvas only stores the attachment sides.
+# Approximate the rendered Bezier curve for layout calculations. JSON Canvas only stores the attachment sides.
 HANDLE_FRACTION = 0.4
 MIN_HANDLE = 48
 CURVE_SEGMENTS = 64

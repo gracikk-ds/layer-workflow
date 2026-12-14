@@ -19,7 +19,7 @@ ROOT_EXPERIMENTS = Path("docs/experiments")
 
 
 class Card(BaseModel):
-    """Fields used by the vault renderers, including the vault-relative source path."""
+    """Fields used by the graph and index renderers, including the repository-relative source path."""
 
     path: Path
     module: str
@@ -33,7 +33,7 @@ class Card(BaseModel):
 
     @property
     def slug(self) -> str:
-        """Return the vault-wide identifier used in wikilinks."""
+        """Return the repository-wide identifier used in wikilinks."""
         return self.path.stem
 
 

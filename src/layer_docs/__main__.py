@@ -1,4 +1,4 @@
-"""Build or verify the experiment artifacts from the root of the documentation vault."""
+"""Build or verify the experiment artifacts from the repository root."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def canvas_update(path: Path, members: list[Card], by_slug: dict[str, Card | Non
     for slug in sorted(local | parents):
         card = by_slug.get(slug)
         if card is None or card.status not in STATUSES or (card.status == "done" and card.outcome not in OUTCOMES):
-            return None  # The vault-wide validation reports missing, ambiguous or invalid cards.
+            return None  # The repository-wide validation reports missing, ambiguous or invalid cards.
         # An external parent is a root in this view. Its own module retains its full parent list.
         visible.append(card if slug in local else card.model_copy(update={"parents": []}))
     try:
@@ -110,7 +110,7 @@ def fail_on_issues(issues: list[str]) -> None:
 
 @click.group()
 def cli() -> None:
-    """Maintain module experiment graphs and indexes from the vault root."""
+    """Maintain module experiment graphs and indexes from the repository root."""
 
 
 @cli.command()

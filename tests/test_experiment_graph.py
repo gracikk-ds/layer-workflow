@@ -1,4 +1,4 @@
-"""Tests for card validation and the generated vault artifacts."""
+"""Tests for card validation and the generated experiment artifacts."""
 
 from __future__ import annotations
 
@@ -50,16 +50,16 @@ ROUTE_SIDES = {
 
 
 @pytest.fixture
-def vault(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Make an isolated vault the CLI working directory."""
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Make an isolated repository the CLI working directory."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "docs").mkdir()
     return tmp_path
 
 
-def write_card(vault: Path, slug: str, folder: str = "encoder", **fields: object) -> Path:
+def write_card(repo: Path, slug: str, folder: str = "encoder", **fields: object) -> Path:
     """Write an experiment and seed its module with a pre-marker index."""
-    directory = vault / folder / "docs" / "experiments"
+    directory = repo / folder / "docs" / "experiments"
     directory.mkdir(parents=True, exist_ok=True)
     index = directory / "index.md"
     if not index.exists():
@@ -98,22 +98,22 @@ def check_errors() -> str:
         return logs.getvalue()
 
 
-def test_read_frontmatter(vault: Path) -> None:
+def test_read_frontmatter(repo: Path) -> None:
     """Quoted YAML values and wikilinks reach the normalized card model."""
-    write_card(vault, PARENT)
-    write_card(vault, CHILD, parents=[f"[[{PARENT}]]"], summary="Control: first | second")
-    cards, errors = load_cards(vault)
+    write_card(repo, PARENT)
+    write_card(repo, CHILD, parents=[f"[[{PARENT}]]"], summary="Control: first | second")
+    cards, errors = load_cards(repo)
     assert not errors
     child = next(card for card in cards if card.slug == CHILD)
     assert child.parents == [PARENT]
     assert child.summary == "Control: first | second"
 
 
-def test_invalid_yaml_does_not_hide_other_card_errors(vault: Path) -> None:
+def test_invalid_yaml_does_not_hide_other_card_errors(repo: Path) -> None:
     """Unreadable frontmatter and invalid fields on a second card are both diagnosed."""
-    parent = write_card(vault, PARENT)
+    parent = write_card(repo, PARENT)
     parent.write_bytes(b"---\nsummary: bad\x00value\n---\n# Parent\n")
-    write_card(vault, CHILD, status="running", baseline=None)
+    write_card(repo, CHILD, status="running", baseline=None)
     errors = check_errors()
     assert PARENT in errors
     assert "YAML" in errors
@@ -121,25 +121,25 @@ def test_invalid_yaml_does_not_hide_other_card_errors(vault: Path) -> None:
     assert "baseline" in errors
 
 
-def test_cycle(vault: Path) -> None:
+def test_cycle(repo: Path) -> None:
     """Parent links forming a directed cycle fail the check."""
-    write_card(vault, PARENT, parents=[f"[[{CHILD}]]"])
-    write_card(vault, CHILD, parents=[f"[[{PARENT}]]"])
+    write_card(repo, PARENT, parents=[f"[[{CHILD}]]"])
+    write_card(repo, CHILD, parents=[f"[[{PARENT}]]"])
     assert "cycle" in check_errors().lower()
 
 
-def test_reports_both_unknown_links(vault: Path) -> None:
+def test_reports_both_unknown_links(repo: Path) -> None:
     """An unresolved parent and a missing wikilink baseline are both reported."""
-    write_card(vault, CHILD, parents=["[[2026-01-02-unknown-parent]]"], baseline="[[2026-01-04-unknown-baseline]]")
+    write_card(repo, CHILD, parents=["[[2026-01-02-unknown-parent]]"], baseline="[[2026-01-04-unknown-baseline]]")
     errors = check_errors()
     assert "2026-01-02-unknown-parent" in errors
     assert "2026-01-04-unknown-baseline" in errors
 
 
-def test_duplicate_slug_across_modules(vault: Path) -> None:
-    """Slugs used for links must be unique across the entire vault."""
-    write_card(vault, PARENT, folder="encoder")
-    write_card(vault, PARENT, folder="decoder")
+def test_duplicate_slug_across_modules(repo: Path) -> None:
+    """Slugs used for links must be unique across the entire repository."""
+    write_card(repo, PARENT, folder="encoder")
+    write_card(repo, PARENT, folder="decoder")
     errors = check_errors()
     assert "duplicate" in errors.lower()
     assert PARENT in errors
@@ -149,32 +149,32 @@ def test_duplicate_slug_across_modules(vault: Path) -> None:
     ("status", "missing"),
     [("idea", "summary"), ("running", "baseline"), ("done", "baseline"), ("done", "takeaway"), ("done", "outcome")],
 )
-def test_required_fields(vault: Path, status: str, missing: str) -> None:
+def test_required_fields(repo: Path, status: str, missing: str) -> None:
     """Check enforces unconditional and status-specific frontmatter requirements."""
     fields = {"status": status, "baseline": "control_config", "outcome": "positive", "takeaway": "Use this option."}
-    write_card(vault, CHILD, **{**fields, missing: None})
+    write_card(repo, CHILD, **{**fields, missing: None})
     assert missing in check_errors()
 
 
-def test_module_mismatch(vault: Path) -> None:
+def test_module_mismatch(repo: Path) -> None:
     """The diagnostic identifies a module declared outside its own folder."""
-    write_card(vault, CHILD, folder="encoder", module="wrong-module")
+    write_card(repo, CHILD, folder="encoder", module="wrong-module")
     errors = check_errors()
     assert "module" in errors.lower()
     assert "wrong-module" in errors
 
 
 @pytest.mark.parametrize(("field", "date"), [("created", "2026-01-01"), ("updated", "2026-02-30")])
-def test_invalid_dates(vault: Path, field: str, date: str) -> None:
+def test_invalid_dates(repo: Path, field: str, date: str) -> None:
     """Calendar dates must exist and creation dates must agree with the filename."""
-    write_card(vault, CHILD, **{field: date})
+    write_card(repo, CHILD, **{field: date})
     assert field in check_errors()
 
 
-def test_deterministic_module_canvas(vault: Path) -> None:
+def test_deterministic_module_canvas(repo: Path) -> None:
     """Rebuilding reproduces the module graph with a navigable cross-module edge."""
-    parent = write_card(vault, PARENT, status="done", outcome="positive", baseline="control", takeaway="Keep it.")
-    child = write_card(vault, CHILD, folder="decoder", parents=[f"[[{PARENT}]]"])
+    parent = write_card(repo, PARENT, status="done", outcome="positive", baseline="control", takeaway="Keep it.")
+    child = write_card(repo, CHILD, folder="decoder", parents=[f"[[{PARENT}]]"])
     canvas = child.with_name("graph.canvas")
     build()
     first = canvas.read_bytes()
@@ -195,18 +195,18 @@ def test_deterministic_module_canvas(vault: Path) -> None:
     assert (edge["fromSide"], edge["toSide"]) in ROUTE_SIDES
 
 
-def test_graph_membership_is_scoped_to_each_module(vault: Path) -> None:
+def test_graph_membership_is_scoped_to_each_module(repo: Path) -> None:
     """Local cards include isolates, while external cards occur only as direct parents."""
-    ancestor = write_card(vault, "2026-01-01-ancestor")
-    external = write_card(vault, PARENT, parents=[f"[[{ancestor.stem}]]"])
-    second = write_card(vault, "2026-01-04-second", parents=[f"[[{external.stem}]]"])
-    unrelated = write_card(vault, "2026-01-10-unrelated")
-    child = write_card(vault, CHILD, folder="decoder", parents=[f"[[{external.stem}]]", f"[[{second.stem}]]"])
-    isolated = write_card(vault, "2026-01-06-isolated", folder="decoder")
-    descendant = write_card(vault, "2026-01-07-descendant", folder="decoder", parents=[f"[[{child.stem}]]"])
+    ancestor = write_card(repo, "2026-01-01-ancestor")
+    external = write_card(repo, PARENT, parents=[f"[[{ancestor.stem}]]"])
+    second = write_card(repo, "2026-01-04-second", parents=[f"[[{external.stem}]]"])
+    unrelated = write_card(repo, "2026-01-10-unrelated")
+    child = write_card(repo, CHILD, folder="decoder", parents=[f"[[{external.stem}]]", f"[[{second.stem}]]"])
+    isolated = write_card(repo, "2026-01-06-isolated", folder="decoder")
+    descendant = write_card(repo, "2026-01-07-descendant", folder="decoder", parents=[f"[[{child.stem}]]"])
     build()
     encoder_canvas, decoder_canvas = external.with_name("graph.canvas"), child.with_name("graph.canvas")
-    assert set(vault.rglob("*.canvas")) == {encoder_canvas, decoder_canvas}
+    assert set(repo.rglob("*.canvas")) == {encoder_canvas, decoder_canvas}
     for path, cards, edges, modules in (
         (
             encoder_canvas,
@@ -235,18 +235,18 @@ def test_graph_membership_is_scoped_to_each_module(vault: Path) -> None:
 
 
 @pytest.fixture
-def branched_canvas(vault: Path) -> Path:
+def branched_canvas(repo: Path) -> Path:
     """Build two external roots with branching and merging descendants in the focal module."""
     for name, parents in BRANCH_PARENTS.items():
         write_card(
-            vault,
+            repo,
             f"2026-01-01-{name}",
             folder="decoder" if name.startswith("root-") else "encoder",
             parents=[f"[[2026-01-01-{parent}]]" for parent in parents],
             status="dropped" if name == "a-from-b" else "idea",
         )
     build()
-    return vault / "encoder/docs/experiments/graph.canvas"
+    return repo / "encoder/docs/experiments/graph.canvas"
 
 
 def test_all_parents_flow_left_to_right(branched_canvas: Path) -> None:
@@ -344,7 +344,7 @@ def test_barycentric_order_in_a_column(branched_canvas: Path) -> None:
         assert child_order == ["a-from-b", "middle", "z-from-a"]
 
 
-def test_cards_groups_and_legend_do_not_collide(branched_canvas: Path, vault: Path) -> None:
+def test_cards_groups_and_legend_do_not_collide(branched_canvas: Path, repo: Path) -> None:
     """Module groups enclose disjoint cards and a separate legend explains their colors."""
     graph = json.loads(branched_canvas.read_bytes())
     cards = [node for node in graph["nodes"] if node["type"] == "text"]
@@ -353,7 +353,7 @@ def test_cards_groups_and_legend_do_not_collide(branched_canvas: Path, vault: Pa
     legend = [node for node in all_groups if node["id"].startswith("legend-")]
     assert set(groups) == {"encoder", "decoder"}
     for module, group in groups.items():
-        slugs = {card.stem for card in (vault / module / "docs/experiments").glob("2026-*.md")}
+        slugs = {card.stem for card in (repo / module / "docs/experiments").glob("2026-*.md")}
         members = [node for node in cards if node["id"] in slugs]
         for axis, size in (("x", "width"), ("y", "height")):
             assert group[axis] == min(node[axis] for node in members) - 40
@@ -372,11 +372,11 @@ def test_cards_groups_and_legend_do_not_collide(branched_canvas: Path, vault: Pa
     assert all(right["x"] - left["x"] == 560 for left, right in pairwise(legend_in_order))
 
 
-def test_legend_uses_one_labeled_group_per_class(vault: Path) -> None:
+def test_legend_uses_one_labeled_group_per_class(repo: Path) -> None:
     """Repeated outcomes share one colored group with a plain label."""
     for slug in (PARENT, CHILD):
-        write_card(vault, slug, status="done", outcome="inconclusive", baseline="control", takeaway="Retry.")
-    idea = write_card(vault, "2026-01-06-idea")
+        write_card(repo, slug, status="done", outcome="inconclusive", baseline="control", takeaway="Retry.")
+    idea = write_card(repo, "2026-01-06-idea")
     build()
     graph = json.loads(idea.with_name("graph.canvas").read_bytes())
     legend = sorted((node for node in graph["nodes"] if node["id"].startswith("legend-")), key=lambda node: node["x"])
@@ -387,16 +387,16 @@ def test_legend_uses_one_labeled_group_per_class(vault: Path) -> None:
 
 
 @pytest.fixture
-def linked_canvas(vault: Path) -> Path:
+def linked_canvas(repo: Path) -> Path:
     """Build a graph with two edges so reversing each collection changes its order."""
-    write_card(vault, PARENT)
-    write_card(vault, CHILD, parents=[f"[[{PARENT}]]"])
-    sibling = write_card(vault, "2026-01-06-sibling", parents=[f"[[{PARENT}]]"])
+    write_card(repo, PARENT)
+    write_card(repo, CHILD, parents=[f"[[{PARENT}]]"])
+    sibling = write_card(repo, "2026-01-06-sibling", parents=[f"[[{PARENT}]]"])
     build()
     return sibling.with_name("graph.canvas")
 
 
-def test_new_canvas_uses_obsidian_format(linked_canvas: Path) -> None:
+def test_new_canvas_writes_one_compact_record_per_line(linked_canvas: Path) -> None:
     """Each record occupies one compact, tab-indented line in the generated Canvas."""
     content = linked_canvas.read_text(encoding="utf-8")
     graph = json.loads(content)
@@ -429,9 +429,9 @@ def test_equivalent_canvas_is_preserved(linked_canvas: Path, indent: int | None)
 
 
 @pytest.mark.parametrize("change", ["node_position", "node_preview", "edge_target"])
-def test_edited_canvas_is_stale(linked_canvas: Path, vault: Path, change: str) -> None:
+def test_edited_canvas_is_stale(linked_canvas: Path, repo: Path, change: str) -> None:
     """Editing a node or edge stales only its module graph and leaves the other graph intact."""
-    other_canvas = write_card(vault, "2026-01-08-unrelated", folder="decoder").with_name("graph.canvas")
+    other_canvas = write_card(repo, "2026-01-08-unrelated", folder="decoder").with_name("graph.canvas")
     build()
     other_graph = json.loads(other_canvas.read_bytes())
     other_graph["nodes"].reverse()
@@ -450,18 +450,18 @@ def test_edited_canvas_is_stale(linked_canvas: Path, vault: Path, change: str) -
     edited = json.dumps(graph).encode("utf-8")
     linked_canvas.write_bytes(edited)
     errors = check_errors()
-    assert linked_canvas.relative_to(vault).as_posix() in errors
-    assert other_canvas.relative_to(vault).as_posix() not in errors
+    assert linked_canvas.relative_to(repo).as_posix() in errors
+    assert other_canvas.relative_to(repo).as_posix() not in errors
     assert linked_canvas.read_bytes() == edited
     build()
     assert linked_canvas.read_bytes() == original
     assert other_canvas.read_bytes() == other_bytes
 
 
-def test_index_migration_and_rebuild(vault: Path) -> None:
+def test_index_migration_and_rebuild(repo: Path) -> None:
     """Index migration and later regeneration preserve surrounding handwritten content."""
-    parent = write_card(vault, PARENT, status="done", outcome="positive", baseline="control", takeaway="Adopt it.")
-    write_card(vault, CHILD, status="dropped")
+    parent = write_card(repo, PARENT, status="done", outcome="positive", baseline="control", takeaway="Adopt it.")
+    write_card(repo, CHILD, status="dropped")
     index = parent.with_name("index.md")
     build()
     first = index.read_text(encoding="utf-8")
@@ -481,11 +481,11 @@ def test_index_migration_and_rebuild(vault: Path) -> None:
     assert index.read_text(encoding="utf-8") == manual
 
 
-def test_check_fresh_and_stale_artifacts(vault: Path) -> None:
+def test_check_fresh_and_stale_artifacts(repo: Path) -> None:
     """Check accepts a fresh build and lists every stale artifact without writing."""
-    index = write_card(vault, CHILD).with_name("index.md")
+    index = write_card(repo, CHILD).with_name("index.md")
     canvas = index.with_name("graph.canvas")
-    other_canvas = write_card(vault, PARENT, folder="decoder").with_name("graph.canvas")
+    other_canvas = write_card(repo, PARENT, folder="decoder").with_name("graph.canvas")
     build()
     result = CliRunner().invoke(cli, ["check"], catch_exceptions=False)
     assert result.exit_code == 0, result.output
@@ -494,17 +494,17 @@ def test_check_fresh_and_stale_artifacts(vault: Path) -> None:
     index.write_text(outdated_index, encoding="utf-8")
     canvas.write_text("{}\n", encoding="utf-8")
     errors = check_errors()
-    assert canvas.relative_to(vault).as_posix() in errors
-    assert index.relative_to(vault).as_posix() in errors
-    assert other_canvas.relative_to(vault).as_posix() not in errors
+    assert canvas.relative_to(repo).as_posix() in errors
+    assert index.relative_to(repo).as_posix() in errors
+    assert other_canvas.relative_to(repo).as_posix() not in errors
     assert canvas.read_text(encoding="utf-8") == "{}\n"
     assert index.read_text(encoding="utf-8") == outdated_index
 
 
 @pytest.mark.parametrize("folder", ["encoder", ""])
-def test_removing_last_card_clears_index_and_graph(vault: Path, folder: str) -> None:
+def test_removing_last_card_clears_index_and_graph(repo: Path, folder: str) -> None:
     """An indexed module retains an empty graph after its last experiment is removed."""
-    card = write_card(vault, CHILD, folder=folder, module=folder or "sample-project")
+    card = write_card(repo, CHILD, folder=folder, module=folder or "sample-project")
     index = card.with_name("index.md")
     canvas = card.with_name("graph.canvas")
     build()
@@ -521,31 +521,31 @@ def test_removing_last_card_clears_index_and_graph(vault: Path, folder: str) -> 
     assert json.loads(canvas.read_bytes()) == {"nodes": [], "edges": []}
 
 
-def test_siblings_follow_creation_dates(vault: Path) -> None:
+def test_siblings_follow_creation_dates(repo: Path) -> None:
     """Sibling cards in a shared column follow chronological order for all slugs."""
-    write_card(vault, PARENT)
+    write_card(repo, PARENT)
     later = "2026-07-28-another-trial"
     earlier = "2026-06-05-sibling"
     for slug in (later, earlier):
-        write_card(vault, slug, parents=[f"[[{PARENT}]]"])
+        write_card(repo, slug, parents=[f"[[{PARENT}]]"])
     build()
-    graph = json.loads((vault / "encoder/docs/experiments/graph.canvas").read_bytes())
+    graph = json.loads((repo / "encoder/docs/experiments/graph.canvas").read_bytes())
     nodes = {node["id"]: node for node in graph["nodes"] if node["type"] == "text"}
     assert nodes[earlier]["x"] == nodes[later]["x"]
     assert nodes[earlier]["y"] < nodes[later]["y"]
 
 
-def test_root_and_module_collections_can_share_parents(vault: Path) -> None:
+def test_root_and_module_collections_can_share_parents(repo: Path) -> None:
     """Each index stays local, and each Canvas's external parent link resolves."""
-    root_card = write_card(vault, PARENT, folder="", module="sample-project")
-    child = write_card(vault, CHILD, parents=[f"[[{PARENT}]]"])
-    followup = write_card(vault, "2026-01-08-followup", folder="", module="sample-project", parents=[f"[[{CHILD}]]"])
+    root_card = write_card(repo, PARENT, folder="", module="sample-project")
+    child = write_card(repo, CHILD, parents=[f"[[{PARENT}]]"])
+    followup = write_card(repo, "2026-01-08-followup", folder="", module="sample-project", parents=[f"[[{CHILD}]]"])
     root_index = root_card.with_name("index.md")
     root_index.unlink()
     build()
     assert "# Эксперименты: sample-project" in root_index.read_text()
     assert f"]({CHILD}.md)" not in root_index.read_text()
-    assert "sample-project" != vault.name
+    assert "sample-project" != repo.name
     for card, parent in ((child, root_card), (followup, child)):
         graph = json.loads(card.with_name("graph.canvas").read_bytes())
         assert {node["label"] for node in graph["nodes"] if node["id"].startswith("group-")} == {
@@ -559,8 +559,8 @@ def test_root_and_module_collections_can_share_parents(vault: Path) -> None:
     assert CliRunner().invoke(cli, ["check"], catch_exceptions=False).exit_code == 0
 
 
-def test_disagreeing_root_module_names(vault: Path) -> None:
+def test_disagreeing_root_module_names(repo: Path) -> None:
     """The root collection has one stable project name across checkout directories."""
-    write_card(vault, PARENT, folder="", module="project-a")
-    write_card(vault, CHILD, folder="", module="project-b")
+    write_card(repo, PARENT, folder="", module="project-a")
+    write_card(repo, CHILD, folder="", module="project-b")
     assert "use one module name for the project" in check_errors()
