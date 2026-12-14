@@ -30,6 +30,8 @@ claude plugin marketplace add https://github.com/gracikk-ds/layer-workflow.git
 claude plugin install layer-workflow@layer-team
 ```
 
+Для того, чтобы начать пользоваться плагином, откройте новую сессию Claude Code.
+
 [Плагины Claude Code](https://code.claude.com/docs/en/plugins/overview)
 
 ### Codex CLI
@@ -49,9 +51,9 @@ editor_file=$(mktemp) &&
   mv -i "$editor_file" ~/.codex/agents/scientific_editor.toml
 ```
 
-Чтобы подключить редактора **только в одном проекте**, сохраните [scientific_editor.toml](.codex/agents/scientific_editor.toml) в каталоге `.codex/agents/` в корне этого проекта.
+Чтобы подключить редактора **только в одном проекте**, сохраните [scientific_editor.toml](.codex/agents/scientific_editor.toml) в каталоге `.codex/agents/` в корне проекта.
 
-После установки откройте новую сессию Codex. Если инструкции редактора изменятся, обновите локальную копию TOML отдельно от плагина.
+Для того, чтобы начать пользоваться плагином, откройте новую сессию Codex.
 
 [Плагины Codex](https://developers.openai.com/plugins/build/plugins) · [Пользовательские агенты Codex](https://developers.openai.com/codex/subagents)
 
