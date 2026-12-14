@@ -101,10 +101,6 @@ def _layout(cards: list[Card]) -> tuple[Coordinates, list[CanvasNode]]:
     return positions, groups
 
 
-def _kind(card: Card) -> str:
-    return card.outcome if card.status == "done" else card.status
-
-
 def _preview_node(card: Card, position: tuple[int, int], directory: Path) -> CanvasNode:
     # Both paths are repository-relative. Cards outside this module are reached via the repository root.
     if card.path.is_relative_to(directory):
@@ -112,9 +108,9 @@ def _preview_node(card: Card, position: tuple[int, int], directory: Path) -> Can
     else:
         target = Path(*([".."] * len(directory.parts))) / card.path
     title = card.heading.replace("\\", "\\\\").replace("[", r"\[").replace("]", r"\]")
-    paragraphs = [f"### [{title}]({quote(target.as_posix())})", f"**Гипотеза** — {card.summary}"]
-    if card.takeaway:
-        paragraphs.append(f"**Итог** — {card.takeaway}")
+    paragraphs = [f"### [{title}]({quote(target.as_posix())})", f"**Гипотеза** — {card.hypothesis}"]
+    if card.conclusion:
+        paragraphs.append(f"**Итог** — {card.conclusion}")
     x, y = position
     return {
         "id": card.slug,
@@ -124,22 +120,21 @@ def _preview_node(card: Card, position: tuple[int, int], directory: Path) -> Can
         "y": y,
         "width": NODE_WIDTH,
         "height": NODE_HEIGHT,
-        "color": COLORS[_kind(card)],
+        "color": COLORS[card.status],
     }
 
 
-def _legend(top: int, kinds: set[str]) -> list[CanvasNode]:
+def _legend(top: int, statuses: set[str]) -> list[CanvasNode]:
     """Use empty groups so their labels remain visible when the canvas is zoomed out."""
     nodes: list[CanvasNode] = []
-    for kind, color in COLORS.items():
-        if kind not in kinds:
+    for status, color in COLORS.items():
+        if status not in statuses:
             continue
-        label = f"done · {kind}" if kind in {"positive", "negative", "inconclusive"} else kind
         nodes.append(
             {
-                "id": f"legend-{kind}",
+                "id": f"legend-{status}",
                 "type": "group",
-                "label": label,
+                "label": status,
                 "x": len(nodes) * LEGEND_PITCH,
                 "y": top,
                 "width": NODE_WIDTH,
@@ -170,7 +165,7 @@ def build_canvas(cards: list[Card], directory: Path = Path()) -> dict[str, list[
     nodes.extend(_preview_node(card, positions[card.slug], directory) for card in ordered)
     if ordered:
         group_top = min(y for _, y in positions.values()) - GROUP_PADDING
-        nodes.extend(_legend(group_top - GROUP_GAP - LEGEND_HEIGHT, {_kind(card) for card in ordered}))
+        nodes.extend(_legend(group_top - GROUP_GAP - LEGEND_HEIGHT, {card.status for card in ordered}))
     edges = [_edge(parent, card.slug, positions) for card in ordered for parent in card.parents]
     return {"nodes": nodes, "edges": edges}
 

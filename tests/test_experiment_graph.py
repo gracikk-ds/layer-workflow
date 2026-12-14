@@ -26,10 +26,14 @@ CHILD = "2026-01-05-child"
 START = "<!-- experiment-index:start -->"
 END = "<!-- experiment-index:end -->"
 GRAPH_LINK = "[Граф серий](graph.canvas)"
-SECTIONS = ("\N{CYRILLIC CAPITAL LETTER VE} работе", "Идеи", "Завершённые")
+ACTIVE = "\N{CYRILLIC CAPITAL LETTER VE} работе"
+IDEAS = "Идеи"
+COMPLETED = "Завершённые"
 INTRO = "# Experiments\n\nManually maintained introduction.\n\n"
 ARCHIVE = "\n\n## Архив\n\n[Keep this link](../archive.md)\n"
-LEGACY_TABLES = "\n\n".join(f"## {title}\n\n| Card | Summary |\n| ---- | ------- |" for title in SECTIONS)
+LEGACY_TABLES = "\n\n".join(
+    f"## {title}\n\n| Card | Summary |\n| ---- | ------- |" for title in (ACTIVE, IDEAS, COMPLETED)
+)
 BRANCH_PARENTS = {
     "root-a": (),
     "root-b": (),
@@ -71,7 +75,7 @@ def write_card(repo: Path, slug: str, folder: str = "encoder", **fields: object)
         "updated": slug[:10],
         "owners": ["researcher"],
         "status": "idea",
-        "summary": f"Hypothesis: {slug}",
+        "hypothesis": f"Hypothesis: {slug}",
         **fields,
     }
     frontmatter = yaml.safe_dump({key: value for key, value in metadata.items() if value is not None})
@@ -101,19 +105,19 @@ def check_errors() -> str:
 def test_read_frontmatter(repo: Path) -> None:
     """Quoted YAML values and wikilinks reach the normalized card model."""
     write_card(repo, PARENT)
-    write_card(repo, CHILD, parents=[f"[[{PARENT}]]"], summary="Control: first | second")
+    write_card(repo, CHILD, parents=[f"[[{PARENT}]]"], hypothesis="Control: first | second")
     cards, errors = load_cards(repo)
     assert not errors
     child = next(card for card in cards if card.slug == CHILD)
     assert child.parents == [PARENT]
-    assert child.summary == "Control: first | second"
+    assert child.hypothesis == "Control: first | second"
 
 
 def test_invalid_yaml_does_not_hide_other_card_errors(repo: Path) -> None:
     """Unreadable frontmatter and invalid fields on a second card are both diagnosed."""
     parent = write_card(repo, PARENT)
-    parent.write_bytes(b"---\nsummary: bad\x00value\n---\n# Parent\n")
-    write_card(repo, CHILD, status="running", baseline=None)
+    parent.write_bytes(b"---\nhypothesis: bad\x00value\n---\n# Parent\n")
+    write_card(repo, CHILD, status="running", linear="TEAM-12", baseline=None)
     errors = check_errors()
     assert PARENT in errors
     assert "YAML" in errors
@@ -145,15 +149,36 @@ def test_duplicate_slug_across_modules(repo: Path) -> None:
     assert PARENT in errors
 
 
+def series_fields(status: str) -> dict[str, str]:
+    """Provide the minimum status-specific fields, including a pre-start cancellation."""
+    fields = {"status": status}
+    if status not in {"idea", "dropped"}:
+        fields.update(linear="TEAM-12", baseline="control")
+    if status not in {"idea", "running"}:
+        fields["conclusion"] = "Recorded decision."
+    return fields
+
+
 @pytest.mark.parametrize(
     ("status", "missing"),
-    [("idea", "summary"), ("running", "baseline"), ("done", "baseline"), ("done", "takeaway"), ("done", "outcome")],
+    [
+        ("idea", "hypothesis"),
+        ("running", "linear"),
+        ("running", "baseline"),
+        *product(("positive", "negative", "inconclusive"), ("linear", "baseline", "conclusion")),
+        ("dropped", "conclusion"),
+    ],
 )
 def test_required_fields(repo: Path, status: str, missing: str) -> None:
     """Check enforces unconditional and status-specific frontmatter requirements."""
-    fields = {"status": status, "baseline": "control_config", "outcome": "positive", "takeaway": "Use this option."}
-    write_card(repo, CHILD, **{**fields, missing: None})
+    write_card(repo, CHILD, **{**series_fields(status), missing: None})
     assert missing in check_errors()
+
+
+def test_unknown_status(repo: Path) -> None:
+    """Unrecognized statuses cannot silently disappear from the generated index."""
+    write_card(repo, CHILD, status="unknown")
+    assert "status" in check_errors()
 
 
 def test_module_mismatch(repo: Path) -> None:
@@ -173,7 +198,7 @@ def test_invalid_dates(repo: Path, field: str, date: str) -> None:
 
 def test_deterministic_module_canvas(repo: Path) -> None:
     """Rebuilding reproduces the module graph with a navigable cross-module edge."""
-    parent = write_card(repo, PARENT, status="done", outcome="positive", baseline="control", takeaway="Keep it.")
+    parent = write_card(repo, PARENT, status="positive", linear="TEAM-12", baseline="control", conclusion="Keep it.")
     child = write_card(repo, CHILD, folder="decoder", parents=[f"[[{PARENT}]]"])
     canvas = child.with_name("graph.canvas")
     build()
@@ -244,6 +269,7 @@ def branched_canvas(repo: Path) -> Path:
             folder="decoder" if name.startswith("root-") else "encoder",
             parents=[f"[[2026-01-01-{parent}]]" for parent in parents],
             status="dropped" if name == "a-from-b" else "idea",
+            conclusion="Superseded." if name == "a-from-b" else None,
         )
     build()
     return repo / "encoder/docs/experiments/graph.canvas"
@@ -372,16 +398,45 @@ def test_cards_groups_and_legend_do_not_collide(branched_canvas: Path, repo: Pat
     assert all(right["x"] - left["x"] == 560 for left, right in pairwise(legend_in_order))
 
 
+@pytest.mark.parametrize(
+    ("status", "section", "color"),
+    [
+        ("idea", IDEAS, "#7048e8"),
+        ("running", ACTIVE, "#1971c2"),
+        ("positive", COMPLETED, "#2f9e44"),
+        ("negative", COMPLETED, "#e03131"),
+        ("inconclusive", COMPLETED, "#868e96"),
+        ("dropped", COMPLETED, "#ced4da"),
+    ],
+)
+def test_status_rendering(repo: Path, status: str, section: str, color: str) -> None:
+    """Each status selects one index section, node color and matching legend label."""
+    fields = series_fields(status)
+    card = write_card(repo, CHILD, **fields)
+    build()
+    index = card.with_name("index.md").read_text(encoding="utf-8")
+    (table,) = (block for block in index.split("## ") if CHILD in block)
+    assert table.startswith(f"{section}\n")
+    assert f"Hypothesis: {CHILD}" in table
+    if section == COMPLETED:
+        assert fields["conclusion"] in table
+    graph = json.loads(card.with_name("graph.canvas").read_bytes())
+    nodes = {node["id"]: node for node in graph["nodes"]}
+    assert nodes[CHILD]["color"] == color
+    assert nodes[f"legend-{status}"]["color"] == color
+    assert nodes[f"legend-{status}"]["label"] == status
+
+
 def test_legend_uses_one_labeled_group_per_class(repo: Path) -> None:
-    """Repeated outcomes share one colored group with a plain label."""
+    """Repeated statuses share one colored group with a plain label."""
     for slug in (PARENT, CHILD):
-        write_card(repo, slug, status="done", outcome="inconclusive", baseline="control", takeaway="Retry.")
+        write_card(repo, slug, status="inconclusive", linear="TEAM-12", baseline="control", conclusion="Retry.")
     idea = write_card(repo, "2026-01-06-idea")
     build()
     graph = json.loads(idea.with_name("graph.canvas").read_bytes())
     legend = sorted((node for node in graph["nodes"] if node["id"].startswith("legend-")), key=lambda node: node["x"])
     assert [(node["id"], node["type"], node["label"], node["color"]) for node in legend] == [
-        ("legend-inconclusive", "group", "done · inconclusive", "#868e96"),
+        ("legend-inconclusive", "group", "inconclusive", "#868e96"),
         ("legend-idea", "group", "idea", "#7048e8"),
     ]
 
@@ -460,8 +515,8 @@ def test_edited_canvas_is_stale(linked_canvas: Path, repo: Path, change: str) ->
 
 def test_index_migration_and_rebuild(repo: Path) -> None:
     """Index migration and later regeneration preserve surrounding handwritten content."""
-    parent = write_card(repo, PARENT, status="done", outcome="positive", baseline="control", takeaway="Adopt it.")
-    write_card(repo, CHILD, status="dropped")
+    parent = write_card(repo, PARENT, status="positive", linear="TEAM-12", baseline="control", conclusion="Adopt it.")
+    write_card(repo, CHILD, status="dropped", conclusion="Superseded.")
     index = parent.with_name("index.md")
     build()
     first = index.read_text(encoding="utf-8")
@@ -469,7 +524,7 @@ def test_index_migration_and_rebuild(repo: Path) -> None:
     assert first.endswith(END + ARCHIVE)
     generated = first.split(START)[1].split(END)[0]
     assert generated.strip().splitlines()[0] == GRAPH_LINK
-    completed = generated.split("## Завершённые")[1]
+    completed = generated.split(f"## {COMPLETED}")[1]
     assert completed.index(CHILD) < completed.index(PARENT)
     assert "Adopt it." in completed
 

@@ -13,8 +13,9 @@ FRONTMATTER = re.compile(r"\A---[ \t]*\n(.*?)^---[ \t]*(?:\n|\Z)", re.MULTILINE 
 HEADING = re.compile(r"^#[ \t]+(\S[^\n]*)", re.MULTILINE)
 DATE_PREFIX = re.compile(r"^(\d{4}-\d{2}-\d{2})-.+")
 WIKILINK = re.compile(r"\[\[([^\[\]|#/]+)\]\]")
-STATUSES = ("idea", "running", "done", "dropped")
-OUTCOMES = ("positive", "negative", "inconclusive")
+EVALUATED_STATUSES = ("positive", "negative", "inconclusive")
+FINISHED_STATUSES = (*EVALUATED_STATUSES, "dropped")
+STATUSES = ("idea", "running", *FINISHED_STATUSES)
 ROOT_EXPERIMENTS = Path("docs/experiments")
 
 
@@ -25,9 +26,8 @@ class Card(BaseModel):
     module: str
     heading: str
     status: str
-    outcome: str
-    summary: str
-    takeaway: str
+    hypothesis: str
+    conclusion: str
     parents: list[str]
     baseline: str
 
@@ -91,18 +91,19 @@ def check_metadata(meta: dict[str, object], path: Path) -> list[str]:
     status = scalar(meta, "status")
     if status not in STATUSES:
         issues.append(f"status must be one of {', '.join(STATUSES)}")
-    if not scalar(meta, "summary"):
-        issues.append("summary must be nonempty text")
+    if not scalar(meta, "hypothesis"):
+        issues.append("hypothesis must be nonempty text")
+    if status in FINISHED_STATUSES and not scalar(meta, "conclusion"):
+        issues.append(f"conclusion must be nonempty text for {status}")
+    # A proposal can be dropped before work begins.
+    started = status == "running" or status in EVALUATED_STATUSES
+    if started and not scalar(meta, "linear"):
+        issues.append(f"linear must be a ticket ID for {status}")
     baseline = scalar(meta, "baseline")
-    needs_baseline = status in {"running", "done"} or meta.get("baseline") is not None
+    needs_baseline = started or meta.get("baseline") is not None
     has_brackets = "[" in baseline or "]" in baseline
     if needs_baseline and (not baseline or (has_brackets and not WIKILINK.fullmatch(baseline))):
         issues.append("baseline must be a config name or a [[slug]] wikilink")
-    if status == "done":
-        if scalar(meta, "outcome") not in OUTCOMES:
-            issues.append(f"outcome must be one of {', '.join(OUTCOMES)} for done")
-        if not scalar(meta, "takeaway"):
-            issues.append("takeaway must be nonempty text for done")
     return issues
 
 
@@ -145,9 +146,8 @@ def parse_card(path: Path, source: str) -> tuple[Card | None, list[str]]:
         module=scalar(meta, "module"),
         heading=heading[1].strip() if heading else "",
         status=scalar(meta, "status"),
-        outcome=scalar(meta, "outcome"),
-        summary=scalar(meta, "summary"),
-        takeaway=scalar(meta, "takeaway"),
+        hypothesis=scalar(meta, "hypothesis"),
+        conclusion=scalar(meta, "conclusion"),
         baseline=scalar(meta, "baseline"),
         parents=parent_slugs(meta.get("parents"), issues),
     )

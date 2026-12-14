@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from . import GRAPH_FILENAME
+from .cards import FINISHED_STATUSES
 
 if TYPE_CHECKING:
     from .cards import Card
@@ -21,7 +22,7 @@ END_MARKER = "<!-- experiment-index:end -->"
 SECTIONS = (
     ("## \N{CYRILLIC CAPITAL LETTER VE} работе", ("running",)),
     ("## Идеи", ("idea",)),
-    ("## Завершённые", ("done", "dropped")),
+    ("## Завершённые", FINISHED_STATUSES),
 )
 
 
@@ -30,16 +31,16 @@ def _cell(value: str) -> str:
     return re.sub(r"(?<!\\)((?:\\\\)*)\|", r"\1\\|", " ".join(value.splitlines()))
 
 
-def _table(cards: list[Card], *, show_takeaway: bool) -> str:
+def _table(cards: list[Card], *, show_conclusion: bool) -> str:
     headers = ["Карточка", "Гипотеза"]
-    if show_takeaway:
+    if show_conclusion:
         headers.append("Итог")
     rows = [headers]
     for card in cards:
         label = _cell(card.slug).replace("[", r"\[").replace("]", r"\]")
-        row = [f"[{label}]({quote(card.path.name)})", _cell(card.summary)]
-        if show_takeaway:
-            row.append(_cell(card.takeaway))
+        row = [f"[{label}]({quote(card.path.name)})", _cell(card.hypothesis)]
+        if show_conclusion:
+            row.append(_cell(card.conclusion))
         rows.append(row)
 
     widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
@@ -107,7 +108,7 @@ def render_index(original: str, cards: list[Card], *, module: str) -> str:
     sections = []
     for title, statuses in SECTIONS:
         rows = [card for card in ordered if card.status in statuses]
-        sections.append(f"{title}\n\n" + _table(rows, show_takeaway="done" in statuses))
+        sections.append(f"{title}\n\n" + _table(rows, show_conclusion=statuses == FINISHED_STATUSES))
     graph_link = f"[Граф серий]({GRAPH_FILENAME})"
     block = START_MARKER + "\n" + "\n\n".join([graph_link, *sections, END_MARKER]) + "\n"
     newline = "\r\n" if "\r\n" in original else "\n"

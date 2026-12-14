@@ -12,7 +12,7 @@ from loguru import logger
 
 from . import GRAPH_FILENAME
 from .canvas import build_canvas, canvas_matches, format_canvas
-from .cards import OUTCOMES, ROOT_EXPERIMENTS, STATUSES, WIKILINK, experiment_directories, load_cards
+from .cards import ROOT_EXPERIMENTS, STATUSES, WIKILINK, experiment_directories, load_cards
 from .index import render_index
 
 if TYPE_CHECKING:
@@ -53,7 +53,7 @@ def canvas_update(path: Path, members: list[Card], by_slug: dict[str, Card | Non
     visible = []
     for slug in sorted(local | parents):
         card = by_slug.get(slug)
-        if card is None or card.status not in STATUSES or (card.status == "done" and card.outcome not in OUTCOMES):
+        if card is None or card.status not in STATUSES:
             return None  # The repository-wide validation reports missing, ambiguous or invalid cards.
         # An external parent is a root in this view. Its own module retains its full parent list.
         visible.append(card if slug in local else card.model_copy(update={"parents": []}))
