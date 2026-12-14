@@ -1,12 +1,52 @@
 ---
 name: layer-commit
-description: Create focused local Git commits when the user asks to commit changes. Preserve unrelated work and resolve hook failures.
+description: >-
+  Используй, когда пользователь просит создать один или несколько локальных коммитов в Git.
+  Например, «давай коммитить», «закоммить только README.md», «собери все правки по этой фиче в один коммит»
+  или «разбей изменения на несколько коммитов». Объединяй в один коммит правки, которые служат одной цели.
 ---
 
-# Commit changes
+# Создать коммит
 
-1. Inspect `git status --short`, `git diff` and `git diff --cached`. Read relevant untracked files before staging them. Use recent commits as a reference for message style.
-2. Select changes covered by the request. Keep a feature and its tests together. Split independent changes into separate commits when each can be reviewed on its own. Exclude credentials and private keys.
-3. Stage explicit paths with `git add -- <paths>`, or select individual hunks when a file contains unrelated edits. Check the staged diff. Preserve any unrelated changes that were already staged. If they belong to different paths, `git commit --only -- <paths>` can isolate whole files. This form commits their working-tree contents, so use it only if every change to those paths belongs in the commit. If the intended hunks cannot be isolated safely, ask which changes to include.
-4. Commit with a concise English message describing the purpose. Omit co-author trailers. Keep hooks and configured signing enabled. If a hook fails, inspect the output and any edits it made. Fix the issue within scope, review and restage the affected changes, and retry the commit. Report any blocking failure that requires changes outside scope.
-5. Inspect the resulting commits and final `git status --short`. Report commit hashes, subjects and any remaining changes.
+## Определи состав коммитов
+
+Изучи локальные изменения и отбери только те, которые пользователь попросил закоммитить. Не включай в коммиты учётные данные и приватные ключи.
+
+Объединяй в один коммит все изменения, которые служат одной цели. Например, если команда добавила возможность возобновлять обучение с checkpoint, включи в один коммит все связанные изменения в коде, конфигурациях, тестах и документации.
+
+Не трогай остальные правки в рабочем дереве и индексе, даже если они находятся в тех же файлах. Если неясно, какие правки включить в коммит, уточни это у пользователя.
+
+## Составь сообщение коммита
+
+Пиши на английском в формате [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+**Заголовок** оформляй по схеме `type(scope): description`. Выбери тип по основной цели коммита. Поле `scope` необязательно. Укажи в нём компонент проекта, если это помогает понять суть изменения. Описание начни с глагола в повелительном наклонении со строчной буквы. Точку в конце не ставь. Старайся уложить заголовок в 72 символа.
+
+| Тип        | Когда использовать                                      |
+| ---------- | ------------------------------------------------------- |
+| `feat`     | Добавляем новую возможность                             |
+| `fix`      | Исправляем ошибку                                       |
+| `perf`     | Ускоряем работу или сокращаем расход ресурсов           |
+| `refactor` | Меняем структуру кода с сохранением поведения           |
+| `test`     | Добавляем или обновляем тесты                           |
+| `docs`     | Обновляем документацию, включая карточки экспериментов  |
+| `build`    | Меняем сборку или зависимости                           |
+| `ci`       | Меняем процессы CI/CD                                   |
+| `chore`    | Выполняем прочие работы по обслуживанию репозитория     |
+
+Для исследовательских проектов используем ещё два типа. Выбирай `exp`, когда готовишь проверку гипотезы, и `data`, когда обновляешь состав, разметку или разбиение датасета.
+
+```text
+exp(data): compare sampling weights for high-motion clips
+data(portraits): add annotated profiles to the training split
+fix(data): prevent duplicate samples across workers
+docs: record the results of the sampling experiment
+```
+
+**Описание** добавляй через пустую строку, если одного заголовка недостаточно. Объясни, какую проблему решает коммит и почему выбрано это решение. Укажи существенные ограничения и компромиссы. Заявления о приросте производительности подкрепляй замерами. Если замеров нет, опиши само изменение без обещаний выигрыша.
+
+## Создай и проверь коммит
+
+Если хук завершился с ошибкой, проверь его вывод и автоматические исправления. Исправь ошибку в тех фрагментах, которые войдут в коммит, и повтори попытку. Если для этого нужно затронуть другие участки, остановись и объясни пользователю, какая проверка не прошла и что нужно исправить.
+
+Убедись, что в коммиты вошли все запрошенные изменения и только они. В ответе укажи хеши и заголовки коммитов.
