@@ -7,6 +7,8 @@ updated: "YYYY-MM-DD"
 owners: []
 ---
 
+<!-- В поле dataset укажи путь к каталогу относительно datasets/, например portraits или kvae/x2/v31-weak. -->
+
 # Portraits v2
 
 [Что содержит датасет и для каких задач мы его подготовили?]
