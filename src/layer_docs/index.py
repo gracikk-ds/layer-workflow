@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from . import GRAPH_FILENAME
-from .cards import FINISHED_STATUSES
+from .cards import FINISHED_STATUSES, experiment_root
 
 if TYPE_CHECKING:
     from .cards import Card
@@ -38,7 +38,8 @@ def _table(cards: list[Card], *, show_conclusion: bool) -> str:
     rows = [headers]
     for card in cards:
         label = _cell(card.slug).replace("[", r"\[").replace("]", r"\]")
-        row = [f"[{label}]({quote(card.path.name)})", _cell(card.hypothesis)]
+        target = card.path.relative_to(experiment_root(card.path))
+        row = [f"[{label}]({quote(target.as_posix())})", _cell(card.hypothesis)]
         if show_conclusion:
             row.append(_cell(card.conclusion))
         rows.append(row)

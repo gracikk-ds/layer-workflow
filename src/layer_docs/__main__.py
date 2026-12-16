@@ -12,7 +12,7 @@ from loguru import logger
 
 from . import GRAPH_FILENAME
 from .canvas import build_canvas, canvas_matches, format_canvas
-from .cards import ROOT_EXPERIMENTS, STATUSES, WIKILINK, experiment_directories, load_cards
+from .cards import ROOT_EXPERIMENTS, STATUSES, WIKILINK, experiment_directories, experiment_root, load_cards
 from .index import render_index
 
 if TYPE_CHECKING:
@@ -75,7 +75,7 @@ def pending_updates(root: Path) -> tuple[dict[Path, str], list[str]]:
     indexes: dict[Path, list[Card]] = {directory / "index.md": [] for directory in experiment_directories(root)}
     for card in cards:
         by_slug[card.slug] = None if card.slug in by_slug else card
-        indexes.setdefault(root / card.path.with_name("index.md"), []).append(card)
+        indexes[root / experiment_root(card.path) / "index.md"].append(card)
     for card in cards:
         target = WIKILINK.fullmatch(card.baseline)
         if target and target[1] not in by_slug:

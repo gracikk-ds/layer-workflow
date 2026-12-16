@@ -61,7 +61,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def write_card(repo: Path, slug: str, folder: str = "encoder", **fields: object) -> Path:
+def write_card(repo: Path, slug: str, folder: str = "encoder", *, group: str = "", **fields: object) -> Path:
     """Write an experiment and seed its module with a pre-marker index."""
     directory = repo / folder / "docs" / "experiments"
     directory.mkdir(parents=True, exist_ok=True)
@@ -79,7 +79,8 @@ def write_card(repo: Path, slug: str, folder: str = "encoder", **fields: object)
         **fields,
     }
     frontmatter = yaml.safe_dump({key: value for key, value in metadata.items() if value is not None})
-    card = directory / f"{slug}.md"
+    card = directory / group / f"{slug}.md"
+    card.parent.mkdir(parents=True, exist_ok=True)
     card.write_text(f"---\n{frontmatter}---\n\n# Title of {slug}\n", encoding="utf-8")
     return card
 
@@ -132,20 +133,24 @@ def test_cycle(repo: Path) -> None:
     assert "cycle" in check_errors().lower()
 
 
-def test_reports_both_unknown_links(repo: Path) -> None:
+@pytest.mark.parametrize("group", ["", "streaming"])
+def test_reports_both_unknown_links(repo: Path, group: str) -> None:
     """An unresolved parent and a missing wikilink baseline are both reported."""
-    write_card(repo, CHILD, parents=["[[2026-01-02-unknown-parent]]"], baseline="[[2026-01-04-unknown-baseline]]")
+    write_card(
+        repo, CHILD, group=group, parents=["[[2026-01-02-unknown-parent]]"], baseline="[[2026-01-04-unknown-baseline]]"
+    )
     errors = check_errors()
     assert "2026-01-02-unknown-parent" in errors
     assert "2026-01-04-unknown-baseline" in errors
 
 
-def test_duplicate_slug_across_modules(repo: Path) -> None:
+@pytest.mark.parametrize(("folder", "group"), [("decoder", ""), ("encoder", "streaming")])
+def test_duplicate_slug(repo: Path, folder: str, group: str) -> None:
     """Slugs used for links must be unique across the entire repository."""
     write_card(repo, PARENT, folder="encoder")
-    write_card(repo, PARENT, folder="decoder")
+    write_card(repo, PARENT, folder=folder, group=group)
     errors = check_errors()
-    assert "duplicate" in errors.lower()
+    assert "duplicate slug" in errors.lower()
     assert PARENT in errors
 
 
@@ -614,8 +619,53 @@ def test_root_and_module_collections_can_share_parents(repo: Path) -> None:
     assert CliRunner().invoke(cli, ["check"], catch_exceptions=False).exit_code == 0
 
 
+@pytest.mark.parametrize("folder", ["", "encoder"])
+def test_grouped_cards_share_index_and_canvas(repo: Path, folder: str) -> None:
+    """Moving a series changes its links but preserves the collection and its edges."""
+    module = folder or "sample-project"
+    parent = write_card(repo, PARENT, folder, module=module)
+    link = f"[[{PARENT}]]"
+    child = write_card(repo, CHILD, folder, module=module, parents=[link], baseline=link)
+    index = parent.with_name("index.md")
+    canvas = parent.with_name("graph.canvas")
+    build()
+    original = index.read_bytes(), canvas.read_bytes()
+
+    group = parent.parent / "streaming" / "long clips"
+    group.mkdir(parents=True)
+    nested = child.rename(group / child.name)
+    assert "stale artifact" in check_errors()
+    build()
+    assert set(repo.rglob("index.md")) == {index}
+    assert set(repo.rglob("*.canvas")) == {canvas}
+    target = f"](streaming/long%20clips/{child.name})"
+    assert target in index.read_text()
+    graph = json.loads(canvas.read_bytes())
+    previews = {node["id"]: node["text"] for node in graph["nodes"] if node["type"] == "text"}
+    assert f"]({parent.name})" in previews[PARENT]
+    assert target in previews[CHILD]
+    assert [(edge["fromNode"], edge["toNode"]) for edge in graph["edges"]] == [(PARENT, CHILD)]
+    assert CliRunner().invoke(cli, ["check"], catch_exceptions=False).exit_code == 0
+
+    nested.rename(child)
+    build()
+    assert (index.read_bytes(), canvas.read_bytes()) == original
+
+
+def test_links_between_sibling_groups(repo: Path) -> None:
+    """A card can use a sibling group's series as both parent and baseline."""
+    parent = write_card(repo, PARENT, group="offline")
+    link = f"[[{PARENT}]]"
+    write_card(repo, CHILD, group="streaming", parents=[link], baseline=link)
+    build()
+    index = parent.parents[1] / "index.md"
+    assert f"](offline/{PARENT}.md)" in index.read_text()
+    assert f"](streaming/{CHILD}.md)" in index.read_text()
+    assert CliRunner().invoke(cli, ["check"], catch_exceptions=False).exit_code == 0
+
+
 def test_disagreeing_root_module_names(repo: Path) -> None:
     """The root collection has one stable project name across checkout directories."""
     write_card(repo, PARENT, folder="", module="project-a")
-    write_card(repo, CHILD, folder="", module="project-b")
+    write_card(repo, CHILD, folder="", group="streaming", module="project-b")
     assert "use one module name for the project" in check_errors()

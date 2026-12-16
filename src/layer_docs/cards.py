@@ -19,6 +19,13 @@ STATUSES = ("idea", "running", *FINISHED_STATUSES)
 ROOT_EXPERIMENTS = Path("docs/experiments")
 
 
+def experiment_root(path: Path) -> Path:
+    """Return the shared artifact directory for a repository-relative card path."""
+    if path.is_relative_to(ROOT_EXPERIMENTS):
+        return ROOT_EXPERIMENTS
+    return Path(path.parts[0]) / ROOT_EXPERIMENTS
+
+
 class Card(BaseModel):
     """Fields used by the graph and index renderers, including the repository-relative source path."""
 
@@ -83,7 +90,7 @@ def check_metadata(meta: dict[str, object], path: Path) -> list[str]:
         issues.append("type must be experiment")
     if not scalar(meta, "module"):
         issues.append("module must be a nonempty project or module name")
-    elif path.parent != ROOT_EXPERIMENTS and meta["module"] != path.parts[0]:
+    elif experiment_root(path) != ROOT_EXPERIMENTS and meta["module"] != path.parts[0]:
         issues.append(f"module {meta.get('module')!r} must match its directory ({path.parts[0]})")
     owners = meta.get("owners")
     if not isinstance(owners, list) or not owners or not all(isinstance(item, str) and item.strip() for item in owners):
@@ -165,7 +172,7 @@ def load_cards(root: Path = Path()) -> tuple[list[Card], list[str]]:
     cards: list[Card] = []
     issues: list[str] = []
     seen: dict[str, Path] = {}
-    paths = (path for directory in experiment_directories(root) for path in directory.glob("*.md"))
+    paths = (path for directory in experiment_directories(root) for path in directory.rglob("*.md"))
     for path in sorted(paths):
         # A card is named after its creation date; index.md and any other note is not one.
         if not DATE_PREFIX.match(path.stem):
@@ -182,7 +189,7 @@ def load_cards(root: Path = Path()) -> tuple[list[Card], list[str]]:
         issues.extend(f"{relative}: {error}" for error in errors)
         if card is not None:
             cards.append(card)
-    project_names = {card.module for card in cards if card.path.parent == ROOT_EXPERIMENTS and card.module}
+    project_names = {card.module for card in cards if experiment_root(card.path) == ROOT_EXPERIMENTS and card.module}
     if len(project_names) > 1:
         issues.append(f"{ROOT_EXPERIMENTS}: use one module name for the project, found {sorted(project_names)}")
     return cards, issues
