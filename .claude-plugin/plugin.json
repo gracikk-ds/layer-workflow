@@ -1,6 +1,6 @@
 {
   "name": "layer-workflow",
   "description": "Задачи, эксперименты, документация и ревью PR в команде Layer.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {"name": "Layer Team"}
 }
