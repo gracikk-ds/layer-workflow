@@ -28,7 +28,7 @@ description: >-
 ```markdown
 # 📄 Информация о задаче
 
-**Тикет:** [LINEAR-ID](https://linear.app/layerteam/issue/LAY-ID)
+**Тикет:** [<TICKET-ID>](https://linear.app/layerteam/issue/<TICKET-ID>)
 **Основной Ревьюер:** @username
 
 ______________________________________________________________________

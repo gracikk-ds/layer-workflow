@@ -40,6 +40,6 @@ description: >-
 
 В столбце «Версия» дай прямые ссылки на карточки из шага 2. Укажи путь относительно каталога смеси. Например, для карточки в `data_mixtures/kvae/` используй `[v1](../../datasets/kvae/x2/v31-weak/v1.md)`.
 
-Заполни `created`, `updated` и `owners`. Передай карточку на вычитку агенту `scientific_editor` в Codex или `layer-workflow:scientific-editor` в Claude Code. Приложи [стайлгайд](../../docs/styleguide.md) и дождись вычитки.
+Заполни `created`, `updated` и `owners`. Передай карточку на вычитку агенту `scientific_editor` в Codex или `layer-workflow:scientific-editor` в Claude Code. Приложи [стайлгайд](../../docs/styleguide.md) и дождись вычитки. Если редактора нет, вычитай текст сам по стайлгайду и скажи об этом пользователю.
 
 Сверь число примеров после фильтрации, веса и правила семплирования. Проверь итоги и ссылки в таблице. Верни путь к карточке смеси.
