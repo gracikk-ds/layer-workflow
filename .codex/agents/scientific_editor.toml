@@ -1,6 +1,5 @@
 name = "scientific_editor"
 description = "Редактирует язык и стиль русскоязычных научных и технических текстов."
-model = "gpt-6.2-astra"
 model_reasoning_effort = "high"
 
 developer_instructions = """
