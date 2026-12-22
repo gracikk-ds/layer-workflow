@@ -11,7 +11,7 @@
 | [layer-dataset-card](skills/layer-dataset-card/SKILL.md)                     | Описать обучающий датасет или валидационную выборку, добавить версию или уточнить описание.         |
 | [layer-mixture-card](skills/layer-mixture-card/SKILL.md)                     | Описать смесь датасетов или проверить, на каких данных обучали модель в конкретном запуске.          |
 | [layer-module-state](skills/layer-module-state/SKILL.md)                     | Зафиксировать выбор модели, обновить её метрики или описать известные проблемы.                      |
-| [layer-queue-status](skills/layer-queue-status/SKILL.md)                     | Проверить доступность GPU и очередь ожидания training-jobs в ML Space через SSH на video_sr_6.       |
+| [layer-queue-status](skills/layer-queue-status/SKILL.md)                     | Проверить свободные GPU и очередь ожидания `training-jobs` в ML Space.                               |
 | [layer-lint](skills/layer-lint/SKILL.md)                                     | Проверить и отформатировать изменённые Python-файлы.                                                 |
 | [layer-commit](skills/layer-commit/SKILL.md)                                 | Собрать связанные изменения в коммит.                                                                |
 | [layer-create-pr](skills/layer-create-pr/SKILL.md)                           | Подготовить описание и открыть pull request.                                                         |
